@@ -1,0 +1,27 @@
+import mongoose from "mongoose";
+
+import { env } from "./env.js";
+
+export async function connectDatabase(): Promise<void> {
+  try {
+    await mongoose.connect(env.MONGODB_URI, {
+      serverSelectionTimeoutMS: 10000,
+      maxPoolSize: 10,
+    });
+
+    console.log("MongoDB connected successfully.");
+  } catch (error) {
+    console.error("MongoDB connection failed:", error);
+    throw error;
+  }
+}
+
+export async function disconnectDatabase(): Promise<void> {
+  await mongoose.disconnect();
+
+  console.log("MongoDB disconnected.");
+}
+
+export function isDatabaseConnected(): boolean {
+  return mongoose.connection.readyState === 1;
+}
