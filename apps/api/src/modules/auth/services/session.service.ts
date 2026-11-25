@@ -2,6 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 
 import { SessionModel } from "../models/session.model.js";
 
+import { disconnectSessionSockets } from "../../chat/chat.socket.manager.js";
+
 import {
   createAccessToken,
   extractSessionIdFromRefreshToken,
@@ -13,6 +15,7 @@ import { AppError } from "../../../shared/errors/AppError.js";
 
 const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
+// Compare token hashes safely.
 function hashesMatch(first: string, second: string): boolean {
   const firstBuffer = Buffer.from(first, "hex");
   const secondBuffer = Buffer.from(second, "hex");
@@ -23,6 +26,24 @@ function hashesMatch(first: string, second: string): boolean {
   );
 }
 
+// Revoke a session and disconnect its active sockets.
+async function revokeSessionAndDisconnect(sessionId: string): Promise<void> {
+  await SessionModel.updateOne(
+    {
+      _id: sessionId,
+      revokedAt: null,
+    },
+    {
+      $set: {
+        revokedAt: new Date(),
+      },
+    },
+  );
+
+  await disconnectSessionSockets(sessionId);
+}
+
+// Rotate refresh tokens and issue a new access token.
 export async function rotateRefreshToken(refreshToken: string): Promise<{
   accessToken: string;
   refreshToken: string;
@@ -46,19 +67,9 @@ export async function rotateRefreshToken(refreshToken: string): Promise<{
 
   const presentedHash = hashToken(refreshToken);
 
+  // Detect reuse of a previously rotated refresh token.
   if (!hashesMatch(session.refreshTokenHash, presentedHash)) {
-    // A previously rotated token was reused.
-    await SessionModel.updateOne(
-      {
-        _id: session._id,
-        revokedAt: null,
-      },
-      {
-        $set: {
-          revokedAt: new Date(),
-        },
-      },
-    );
+    await revokeSessionAndDisconnect(session._id.toString());
 
     throw new AppError(
       401,
@@ -75,14 +86,15 @@ export async function rotateRefreshToken(refreshToken: string): Promise<{
 
   const newExpiry = new Date(now.getTime() + REFRESH_TOKEN_TTL_MS);
 
-  // Atomic rotation prevents two requests from using
-  // the same refresh token successfully.
+  // Atomic rotation prevents concurrent reuse.
   const updatedSession = await SessionModel.findOneAndUpdate(
     {
       _id: session._id,
       refreshTokenHash: presentedHash,
       revokedAt: null,
-      expiresAt: { $gt: now },
+      expiresAt: {
+        $gt: now,
+      },
     },
     {
       $set: {
@@ -97,17 +109,7 @@ export async function rotateRefreshToken(refreshToken: string): Promise<{
   );
 
   if (!updatedSession) {
-    await SessionModel.updateOne(
-      {
-        _id: session._id,
-        revokedAt: null,
-      },
-      {
-        $set: {
-          revokedAt: new Date(),
-        },
-      },
-    );
+    await revokeSessionAndDisconnect(session._id.toString());
 
     throw new AppError(
       401,
@@ -127,16 +129,7 @@ export async function rotateRefreshToken(refreshToken: string): Promise<{
   };
 }
 
+// Revoke a session during logout.
 export async function revokeSessionById(sessionId: string): Promise<void> {
-  await SessionModel.updateOne(
-    {
-      _id: sessionId,
-      revokedAt: null,
-    },
-    {
-      $set: {
-        revokedAt: new Date(),
-      },
-    },
-  );
+  await revokeSessionAndDisconnect(sessionId);
 }

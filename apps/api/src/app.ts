@@ -10,6 +10,9 @@ import { notFoundHandler } from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { roomsRouter } from "./modules/rooms/room.routes.js";
+import { chatRouter } from "./modules/chat/chat.routes.js";
+import { tasksRouter } from "./modules/tasks/task.routes.js";
+import { whiteboardRouter } from "./modules/whiteboard/whiteboard.routes.js";
 
 const app = express();
 
@@ -48,6 +51,9 @@ app.use("/api/v1", apiLimiter);
 app.use("/api/v1/health", healthRouter);
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/rooms", roomsRouter);
+app.use("/api/v1/chat", chatRouter);
+app.use("/api/v1/tasks", tasksRouter);
+app.use("/api/v1/whiteboard", whiteboardRouter);
 
 // Error handling.
 app.use(notFoundHandler);

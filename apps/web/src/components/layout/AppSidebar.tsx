@@ -1,5 +1,5 @@
 import { GraduationCap, Settings, Sparkles, X, LogOut } from "lucide-react";
-
+import { useNavigate } from "react-router-dom";
 import { navigationItems } from "./navigation";
 
 interface AppSidebarProps {
@@ -19,11 +19,12 @@ export function AppSidebar({
   onLogout,
   isLoggingOut,
 }: AppSidebarProps) {
+  const navigate = useNavigate();
   return (
     <aside
       className={`
         fixed inset-y-0 left-0 z-40
-        flex w-[260px] flex-col
+        flex w-65 flex-col
         border-r border-slate-200 bg-white px-5 py-6
         transition-transform duration-200
         lg:static lg:translate-x-0
@@ -72,6 +73,10 @@ export function AppSidebar({
                 type="button"
                 disabled={!item.available}
                 onClick={() => {
+                  if (item.path) {
+                    navigate(item.path);
+                  }
+
                   onNavigate(item.label);
                   onClose();
                 }}

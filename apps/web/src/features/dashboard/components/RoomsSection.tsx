@@ -6,9 +6,13 @@ import type { StudyRoom } from "../../rooms/types/room";
 
 interface RoomsSectionProps {
   rooms: StudyRoom[];
+  totalRooms?: number;
 }
 
-export function RoomsSection({ rooms }: RoomsSectionProps) {
+export function RoomsSection({
+  rooms,
+  totalRooms = rooms.length,
+}: RoomsSectionProps) {
   return (
     <section className="mt-11">
       <div className="mb-5 flex items-center justify-between">
@@ -21,7 +25,7 @@ export function RoomsSection({ rooms }: RoomsSectionProps) {
         </div>
 
         <span className="text-xs font-medium text-slate-500">
-          {rooms.length} rooms
+          {totalRooms} rooms
         </span>
       </div>
 
@@ -34,13 +38,13 @@ export function RoomsSection({ rooms }: RoomsSectionProps) {
           </p>
 
           <p className="mt-1 text-xs text-slate-400">
-            Try another search or create a new room.
+            Create a new room to start learning together.
           </p>
         </div>
       ) : (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {rooms.map((room) => (
-            <RoomCard key={room.id} room={room} />
+            <RoomCard key={room._id} room={room} />
           ))}
         </div>
       )}

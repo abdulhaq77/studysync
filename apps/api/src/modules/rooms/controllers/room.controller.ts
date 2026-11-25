@@ -38,6 +38,15 @@ import {
   listRoomsQuerySchema,
 } from "../schemas/room.schema.js";
 
+import { removeUserFromChatRoom } from "../../chat/chat.socket.manager.js";
+
+import { removeAllUsersFromChatRoom } from "../../chat/chat.socket.manager.js";
+
+import {
+  removeUserFromWhiteboardRoom,
+  removeAllUsersFromWhiteboardRoom,
+} from "../../whiteboard/whiteboard.socket.manager.js";
+
 import { AppError } from "../../../shared/errors/AppError.js";
 
 // Create a new study room.
@@ -136,6 +145,12 @@ export const archiveRoomController: RequestHandler = async (req, res) => {
 
   const room = await archiveRoomService(req.auth.userId, roomId);
 
+  // Revoke chat access for every connected member.
+  await removeAllUsersFromChatRoom(roomId);
+
+  // Revoke whiteboard access for every connected member.
+  await removeAllUsersFromWhiteboardRoom(roomId);
+
   res.status(200).json({
     success: true,
     message: "Study room archived successfully.",
@@ -204,6 +219,12 @@ export const removeRoomMemberController: RequestHandler = async (req, res) => {
 
   const result = await removeRoomMember(req.auth.userId, roomId, userId);
 
+  // Immediately revoke the removed member's chat access.
+  await removeUserFromChatRoom(roomId, userId);
+
+  // Immediately revoke the removed member's whiteboard access.
+  await removeUserFromWhiteboardRoom(roomId, userId);
+
   res.status(200).json({
     success: true,
     message: "Member removed successfully.",
@@ -237,8 +258,6 @@ export const updateRoomMemberRoleController: RequestHandler = async (
   });
 };
 
-/////
-
 export const leaveRoomController: RequestHandler = async (req, res) => {
   if (!req.auth) {
     throw new AppError(401, "Authentication required.", "UNAUTHORIZED");
@@ -247,6 +266,12 @@ export const leaveRoomController: RequestHandler = async (req, res) => {
   const { roomId } = roomIdParamSchema.parse(req.params);
 
   const result = await leaveRoom(req.auth.userId, roomId);
+
+  // Immediately revoke the leaving member's chat access.
+  await removeUserFromChatRoom(roomId, req.auth.userId);
+
+  // Immediately revoke the leaving member's whiteboard access.
+  await removeUserFromWhiteboardRoom(roomId, req.auth.userId);
 
   res.status(200).json({
     success: true,

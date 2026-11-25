@@ -1,5 +1,10 @@
 import type { StudyRoom } from "../types/room";
-import { roomThemeStyles } from "../utils/roomStyles";
+
+import {
+  getRoomInitials,
+  getRoomTheme,
+  roomThemeStyles,
+} from "../utils/roomStyles";
 
 interface RoomAvatarProps {
   room: StudyRoom;
@@ -18,7 +23,7 @@ export function RoomAvatar({
   size = "md",
   className = "",
 }: RoomAvatarProps) {
-  const theme = roomThemeStyles[room.theme];
+  const theme = roomThemeStyles[getRoomTheme(room.subject)];
 
   return (
     <div
@@ -26,7 +31,7 @@ export function RoomAvatar({
       aria-label={`${room.subject} room`}
       className={`flex shrink-0 items-center justify-center font-bold ${sizeStyles[size]} ${theme.avatar} ${className}`}
     >
-      {room.initials}
+      {getRoomInitials(room.name)}
     </div>
   );
 }

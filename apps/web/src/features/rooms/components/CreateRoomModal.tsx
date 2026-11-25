@@ -1,46 +1,57 @@
 import { useState, type FormEvent } from "react";
-import { X } from "lucide-react";
+import { AlertCircle, Loader2, X } from "lucide-react";
 
 import type { CreateStudyRoomInput } from "../types/room";
 
 interface CreateRoomModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (input: CreateStudyRoomInput) => void;
+  onSubmit: (input: CreateStudyRoomInput) => Promise<void>;
+  isSubmitting?: boolean;
+  submitError?: string | null;
 }
 
 export function CreateRoomModal({
   isOpen,
   onClose,
   onSubmit,
+  isSubmitting = false,
+  submitError = null,
 }: CreateRoomModalProps) {
   const [roomName, setRoomName] = useState("");
   const [subject, setSubject] = useState("");
 
   if (!isOpen) return null;
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const name = roomName.trim();
     const roomSubject = subject.trim();
 
-    if (!name || !roomSubject) return;
+    if (!name || !roomSubject || isSubmitting) return;
 
-    onSubmit({
-      name,
-      subject: roomSubject,
-    });
+    try {
+      await onSubmit({
+        name,
+        subject: roomSubject,
+      });
 
-    setRoomName("");
-    setSubject("");
+      setRoomName("");
+      setSubject("");
+
+      onClose();
+    } catch {
+      // Keep the modal open.
+      // The mutation error is displayed through submitError.
+    }
   }
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
+        if (event.target === event.currentTarget && !isSubmitting) {
           onClose();
         }
       }}
@@ -68,8 +79,9 @@ export function CreateRoomModal({
           <button
             type="button"
             onClick={onClose}
+            disabled={isSubmitting}
             aria-label="Close dialog"
-            className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
+            className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 disabled:opacity-40"
           >
             <X size={19} />
           </button>
@@ -87,11 +99,13 @@ export function CreateRoomModal({
             <input
               id="room-name"
               required
+              minLength={3}
               maxLength={80}
+              disabled={isSubmitting}
               value={roomName}
               onChange={(event) => setRoomName(event.target.value)}
               placeholder="e.g. Advanced Mathematics"
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:bg-slate-50"
             />
           </div>
 
@@ -106,28 +120,49 @@ export function CreateRoomModal({
             <input
               id="room-subject"
               required
-              maxLength={60}
+              maxLength={100}
+              disabled={isSubmitting}
               value={subject}
               onChange={(event) => setSubject(event.target.value)}
               placeholder="e.g. Mathematics"
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:bg-slate-50"
             />
           </div>
+
+          {submitError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700"
+            >
+              <AlertCircle size={17} className="mt-0.5 shrink-0" />
+
+              <p>{submitError}</p>
+            </div>
+          )}
 
           <div className="flex gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+              disabled={isSubmitting}
+              className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
             >
               Cancel
             </button>
 
             <button
               type="submit"
-              className="flex-1 rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white hover:bg-blue-700"
+              disabled={isSubmitting || !roomName.trim() || !subject.trim()}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Create room
+              {isSubmitting ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                "Create room"
+              )}
             </button>
           </div>
         </form>

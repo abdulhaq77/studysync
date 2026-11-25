@@ -34,6 +34,36 @@ const RegisterPage = lazy(() =>
   })),
 );
 
+const RoomDetailsPage = lazy(() =>
+  import("../features/rooms/pages/RoomDetailsPage").then((module) => ({
+    default: module.RoomDetailsPage,
+  })),
+);
+
+const JoinRoomPage = lazy(() =>
+  import("../features/rooms/pages/JoinRoomPage").then((module) => ({
+    default: module.JoinRoomPage,
+  })),
+);
+
+const ExploreRoomsPage = lazy(() =>
+  import("../features/rooms/pages/ExploreRoomsPage").then((module) => ({
+    default: module.ExploreRoomsPage,
+  })),
+);
+
+const MyStudyRoomsPage = lazy(() =>
+  import("../features/rooms/pages/MyStudyRoomsPage").then((module) => ({
+    default: module.MyStudyRoomsPage,
+  })),
+);
+
+const TasksPage = lazy(() =>
+  import("../features/tasks/pages/TasksPage").then((module) => ({
+    default: module.TasksPage,
+  })),
+);
+
 // Reusable loading fallback.
 function RouteLoader() {
   return (
@@ -68,6 +98,91 @@ function DashboardRoute() {
   );
 }
 
+function TasksRoute() {
+  const { logout } = useAuth();
+  const [searchQuery, setSearchQuery] = useState("");
+
+  return (
+    <AppLayout
+      activeItem="Tasks"
+      onNavigate={() => {}}
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+      onLogout={logout}
+    >
+      <TasksPage />
+    </AppLayout>
+  );
+}
+
+function MyStudyRoomsRoute() {
+  const { logout } = useAuth();
+  const [searchQuery, setSearchQuery] = useState("");
+
+  return (
+    <AppLayout
+      activeItem="My Study Rooms"
+      onNavigate={() => {}}
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+      onLogout={logout}
+    >
+      <MyStudyRoomsPage searchQuery={searchQuery} />
+    </AppLayout>
+  );
+}
+
+function RoomDetailsRoute() {
+  const { logout } = useAuth();
+  const [searchQuery, setSearchQuery] = useState("");
+
+  return (
+    <AppLayout
+      activeItem="My Study Rooms"
+      onNavigate={() => {}}
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+      onLogout={logout}
+    >
+      <RoomDetailsPage />
+    </AppLayout>
+  );
+}
+
+function JoinRoomRoute() {
+  const { logout } = useAuth();
+  const [searchQuery, setSearchQuery] = useState("");
+
+  return (
+    <AppLayout
+      activeItem="Join Study Room"
+      onNavigate={() => {}}
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+      onLogout={logout}
+    >
+      <JoinRoomPage />
+    </AppLayout>
+  );
+}
+
+function ExploreRoomsRoute() {
+  const { logout } = useAuth();
+  const [searchQuery, setSearchQuery] = useState("");
+
+  return (
+    <AppLayout
+      activeItem="Explore Rooms"
+      onNavigate={() => {}}
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+      onLogout={logout}
+    >
+      <ExploreRoomsPage />
+    </AppLayout>
+  );
+}
+
 const router = createBrowserRouter([
   {
     element: <GuestRoute />,
@@ -88,6 +203,26 @@ const router = createBrowserRouter([
       {
         path: "/dashboard",
         element: <DashboardRoute />,
+      },
+      {
+        path: "/rooms/join",
+        element: <JoinRoomRoute />,
+      },
+      {
+        path: "/rooms",
+        element: <MyStudyRoomsRoute />,
+      },
+      {
+        path: "/rooms/:roomId",
+        element: <RoomDetailsRoute />,
+      },
+      {
+        path: "/rooms/explore",
+        element: <ExploreRoomsRoute />,
+      },
+      {
+        path: "/tasks",
+        element: <TasksRoute />,
       },
     ],
   },
